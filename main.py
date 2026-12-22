@@ -32,7 +32,35 @@ def output_path():
     return os.path.join(folder, "entry.txt")
 
 
+def audit_variants():
+    """Check every draft against the gate and the one-joke rules."""
+    problems = []
+    for name, text in sorted(VARIANTS.items()):
+        if not 1 <= len(text) <= 140:
+            problems.append(name + ": outside the 1-140 character gate")
+        if text != text.strip() or "  " in text:
+            problems.append(name + ": stray whitespace would waste bytes")
+        endings = [mark for mark in ".!?" if mark in text[:-1]]
+        if endings:
+            problems.append(name + ": more than one sentence")
+        if not text.endswith("."):
+            problems.append(name + ": final twist needs its full stop")
+        words = text.replace(".", " ").split()
+        if len(words) < 6:
+            problems.append(name + ": too thin to carry a scene")
+        print(name, len(text), "chars,", len(words), "words,",
+              "last word:", words[-1])
+    if VARIANTS["winner"] != LINE:
+        problems.append("winner drifted from the shipped line")
+    for problem in problems:
+        print("FAIL", problem)
+    print("audit:", "clean" if not problems else "problems found")
+    return 1 if problems else 0
+
+
 def main(argv):
+    if "--audit" in argv:
+        return audit_variants()
     if "--list" in argv:
         for name in sorted(VARIANTS):
             print(name, len(VARIANTS[name]))
